@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ポケモンタイプ当てクイズ</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f7f5ef;color:#202327;font-family:system-ui,"Yu Gothic",Meiryo,sans-serif;line-height:1.6}button{font:inherit;color:inherit;cursor:pointer}button:focus-visible{outline:3px solid #235dc2;outline-offset:3px}.shell{max-width:1080px;margin:auto;padding:24px 36px 36px}.top,.bottom{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #d7d3c8;padding-bottom:14px}.brand{font-weight:900;font-size:19px}.topnote,.bottom{font-size:12px;color:#67665e}.hero{padding:32px 0 24px}.hero h1{font-size:clamp(34px,5vw,58px);line-height:1.2;letter-spacing:-.04em;margin:0;font-weight:900}.hero h1 span{color:#c9432d}.hero p{margin:10px 0 0;color:#55564f}.game{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(270px,1fr);gap:18px;align-items:start}.quiz,.sidebox{border:1.5px solid #202327;border-radius:9px}.quiz{background:white;box-shadow:4px 4px #202327;overflow:hidden}.quizhead{display:flex;justify-content:space-between;align-items:center;padding:16px 20px;font-size:13px}.qcount{font-family:monospace}.progress{height:4px;background:#eae7df}.progress i{display:block;height:100%;background:#e4573c;transition:width .2s}.play{padding:24px;text-align:center}.question-name{display:grid;place-items:center;min-height:105px;background:#f7f1df;border:1px solid #ded4bb;border-radius:7px;font-size:clamp(20px,3vw,30px);font-weight:900;padding:12px}.question{font-size:18px;margin:18px 0 10px}.dropzone{display:flex;gap:10px;justify-content:center}.slot{flex:1;min-height:44px;border:1.5px dashed #99968b;border-radius:6px;background:#faf9f5;font-size:12px}.slot.filled{border:1.5px solid #202327;background:var(--slot-color,#fff);font-weight:700}.slot.over{border:1.5px solid #397b65;background:#e2f1e8}.feedback,.explanation{font-size:14px;margin:12px 0}.feedback{font-weight:700;min-height:24px}.good{color:#286443}.bad{color:#aa3527}.explanation{background:#f6f3eb;padding:10px;border-radius:5px;text-align:left}.check,.next,.end button{border:1px solid #202327;border-radius:5px;padding:9px 18px;font-weight:700;background:#202327;color:white}.check{background:#b83e2c}.check:disabled{opacity:.5;cursor:default}.next{margin:8px auto 0}.side{display:grid;gap:12px}.sidebox{padding:18px;background:#e3f0eb}.sidebox:nth-child(2){background:#f1e7d5}.sidebox h2{font-size:16px;margin:0 0 7px}.sidebox p{font-size:13px;margin:0}.typegrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-top:12px}.typepick{border:1px solid #8d887a;border-radius:5px;background:white;padding:8px 3px;font-size:12px;font-weight:700;min-height:38px}.typepick.is-selected{background:#d5e9dc;border-color:#276247;box-shadow:inset 0 0 0 2px #276247}.bottom{border-bottom:0;border-top:1px solid #d7d3c8;padding:14px 0 0;margin-top:24px}.episode-box{margin-top:18px;padding-top:14px;border-top:1px solid #e2ded5;text-align:left}.episode-box h3{font-size:14px;margin:0 0 5px}.episode-note{font-size:11px;color:#6b6b64;margin:0 0 8px}.episode-form{display:flex;gap:8px;align-items:flex-start}.episode-form textarea{flex:1;min-width:0;min-height:62px;resize:vertical;border:1px solid #aaa69b;border-radius:5px;padding:8px;font:inherit;font-size:13px}.episode-form button{background:#202327;color:white;border:0;border-radius:5px;padding:8px 12px;font-size:12px;font-weight:700}.episode-list{display:grid;gap:6px;margin-top:10px}.episode-item{margin:0;background:#f5f3ed;border-radius:5px;padding:8px 10px;font-size:12px;white-space:pre-wrap;overflow-wrap:anywhere}.episode-empty{font-size:12px;color:#777;margin:7px 0}.episode-status{font-size:12px;color:#286443;min-height:18px;margin:5px 0 0}.fan-note{font-size:11px;color:#67665e;line-height:1.8;margin-top:12px}.end{text-align:center;padding:40px 16px}[hidden]{display:none!important}@media(max-width:720px){.shell{padding:16px}.game{grid-template-columns:1fr}.hero{padding:24px 0 18px}.topnote{display:none}.play{padding:16px}.bottom{display:block}}@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+.typepick{background:var(--type-color,#fff);border-color:#726b60}
+.typepick.is-selected{background:var(--type-color,#fff);border-color:#202327;box-shadow:inset 0 0 0 2px #202327}
+</style>
+</head>
+<body>
+<main class="shell">
+<header class="top"><div class="brand">タイプたんてい団</div><div class="topnote">POKÉMON TYPE QUIZ</div></header>
+<section class="hero"><h1>このポケモンのタイプ、<span>わかるかな？</span></h1><p>ポケモンのタイプ当てに挑戦。全10問！</p></section>
+<div class="game">
+<section class="quiz" id="quiz" aria-label="クイズ"></section>
+<aside class="side">
+<div class="sidebox"><h2>あそびかた</h2><p>ポケモンに合うタイプを1〜2個選んで回答しよう。リージョンフォームやメガシンカなどの姿違いも出題されます。タイプの順不同。</p></div>
+<div class="sidebox"><h2>18種類のタイプ</h2><p>タイプをクリックするか、回答欄へドラッグしてください。</p><div class="typegrid" id="typegrid"></div></div>
+</aside>
+</div>
+<footer class="bottom">ポケモンタイプ当てクイズ</footer>
+<p class="fan-note">このサイトは個人が制作した非公式のファンサイトです。株式会社ポケモン、任天堂、ゲームフリーク、クリーチャーズとは関係ありません。</p>
+</main>
+<script src="supabase-config.js"></script>
+<script src="extra.js"></script>
+<script src="quiz.js"></script>
+</body>
+</html>
+
+
