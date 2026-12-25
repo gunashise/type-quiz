@@ -1,7 +1,7 @@
 const types = ['ノーマル','ほのお','みず','でんき','くさ','こおり','かくとう','どく','じめん','ひこう','エスパー','むし','いわ','ゴースト','ドラゴン','あく','はがね','フェアリー'];
 const typeColors = ['#e1dfd4','#ffc3a3','#b8d5ff','#ffe276','#bce5a4','#bcebea','#ffb5a9','#e1bce9','#eed09b','#d4caff','#ffc0d6','#d4e497','#e3d29b','#c9b9e6','#c5baff','#d3bcb0','#d2d3e3','#f5c5e1'];
 
-let questions = [], index = 0, score = 0, locked = false, selected = [], results = [];
+let questions = [], index = 0, score = 0, locked = false, selected = [null, null], results = [];
 const tray = document.querySelector('#typegrid');
 const root = document.querySelector('#quiz');
 const trayHome = tray.parentElement;
@@ -32,18 +32,107 @@ function updateSelection() {
     slot.textContent = selected[i] || (i === 0 ? 'タイプを選択' : '2つめ（任意）');
     slot.classList.toggle('filled', Boolean(selected[i]));
     slot.style.setProperty('--slot-color', typeColors[types.indexOf(selected[i])] || '#faf9f5');
-    slot.setAttribute('aria-label', selected[i] ? `${selected[i]}を解除` : `回答欄${i + 1}`);
+    slot.setAttribute('aria-label', selected[i] ? `${selected[i]}を解除` : `解答欄${i + 1}`);
     slot.disabled = locked;
+    slot.draggable = !locked && Boolean(selected[i]);
   });
   const check = root.querySelector('#check');
-  if (check) check.disabled = locked || selected.length === 0;
-  if (!locked) root.querySelector('#feedback').textContent = `${selected.length} / 2 タイプ選択中`;
+  if (check) check.disabled = locked || !selected.some(Boolean);
+  if (!locked) root.querySelector('#feedback').textContent = `${selected.filter(Boolean).length} / 2 タイプ選択中`;
 }
 function toggle(type) {
   if (locked || !types.includes(type)) return;
-  if (selected.includes(type)) selected = selected.filter(t => t !== type);
-  else if (selected.length < 2) selected.push(type);
+  const current = selected.indexOf(type);
+  if (current !== -1) selected[current] = null;
+  else {
+    const empty = selected.indexOf(null);
+    if (empty !== -1) selected[empty] = type;
+    else return;
+  }
   updateSelection();
+}
+function readPayload(event) {
+  try { return JSON.parse(event.dataTransfer.getData('application/x-quiz-type')); }
+  catch { return null; }
+}
+function dropType(payload, target) {
+  if (locked || !payload || !types.includes(payload.value)) return;
+  const source = payload.source;
+  if (target === 'tray') {
+    if (source === 'slot' && selected[payload.valueIndex] === payload.value) selected[payload.valueIndex] = null;
+  } else if (target === 0 || target === 1) {
+    const previous = selected.indexOf(payload.value);
+    if (previous === target) return;
+    if (previous !== -1) [selected[previous], selected[target]] = [selected[target], selected[previous]];
+    else {
+      if (source === 'slot' && payload.valueIndex !== target && selected[payload.valueIndex] === null) {
+        selected[payload.valueIndex] = selected[target];
+      }
+      selected[target] = payload.value;
+    }
+  }
+  updateSelection();
+}
+function releaseOutsideSlot(payload, element, x, y) {
+  if (!payload || payload.source !== 'slot') return;
+  const rect = element.getBoundingClientRect();
+  if (x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom) return;
+  if (selected[payload.valueIndex] === payload.value) {
+    selected[payload.valueIndex] = null;
+    updateSelection();
+  }
+}
+function bindDrag(element, getPayload, getTarget) {
+  let nativePayload = null;
+  element.addEventListener('dragstart', event => {
+    const payload = getPayload();
+    if (locked || !payload) { event.preventDefault(); return; }
+    nativePayload = payload;
+    event.dataTransfer.setData('application/x-quiz-type', JSON.stringify(payload));
+    event.dataTransfer.effectAllowed = 'move';
+  });
+  element.addEventListener('dragleave', event => {
+    if (nativePayload?.source === 'slot') {
+      releaseOutsideSlot(nativePayload, element, event.clientX, event.clientY);
+    }
+  });
+  element.addEventListener('dragend', () => { nativePayload = null; });
+  element.addEventListener('dragover', event => {
+    if (!locked) { event.preventDefault(); element.classList.add('over'); }
+  });
+  element.addEventListener('dragleave', () => element.classList.remove('over'));
+  element.addEventListener('drop', event => {
+    event.preventDefault();
+    element.classList.remove('over');
+    dropType(readPayload(event), getTarget());
+  });
+  // Touch devices also support dragging with a finger.
+  let touch = null;
+  element.addEventListener('pointerdown', event => {
+    if (event.pointerType !== 'touch' || locked) return;
+    const payload = getPayload();
+    if (payload) {
+      touch = { id: event.pointerId, x: event.clientX, y: event.clientY, payload, moved: false };
+      element.setPointerCapture(event.pointerId);
+    }
+  });
+  element.addEventListener('pointermove', event => {
+    if (!touch || touch.id !== event.pointerId) return;
+    if (Math.hypot(event.clientX - touch.x, event.clientY - touch.y) > 10) touch.moved = true;
+    if (touch.moved) releaseOutsideSlot(touch.payload, element, event.clientX, event.clientY);
+  });
+  element.addEventListener('pointerup', event => {
+    if (!touch || touch.id !== event.pointerId) return;
+    if (touch.moved) {
+      const target = document.elementFromPoint(event.clientX, event.clientY);
+      const slot = target?.closest('.slot');
+      if (slot && root.contains(slot)) dropType(touch.payload, Number(slot.dataset.slot));
+      else if (target && tray.contains(target)) dropType(touch.payload, 'tray');
+      element.addEventListener('click', e => { e.preventDefault(); e.stopImmediatePropagation(); }, { capture: true, once: true });
+    }
+    touch = null;
+  });
+  element.addEventListener('pointercancel', () => { touch = null; });
 }
 types.forEach((type, index) => {
   const button = document.createElement('button');
@@ -54,23 +143,18 @@ types.forEach((type, index) => {
   button.draggable = true;
   button.setAttribute('aria-pressed', 'false');
   button.onclick = () => toggle(type);
-  button.ondragstart = event => event.dataTransfer.setData('text/plain', type);
+  bindDrag(button, () => ({ source: 'tray', value: type }), () => 'tray');
   tray.append(button);
 });
 function start() {
-  const pool = extraBank;
-  const chosen = [];
-  for (const [category, count] of [['進化', 4], ['ウルトラビースト', 2], ['パラドックス', 2], ['注目', 2]]) {
-    const candidates = shuffle(pool.filter(entry => entry[2] === category && !chosen.includes(entry)));
-    chosen.push(...candidates.slice(0, count));
-  }
-  questions = shuffle(chosen);
+  const pool = extraBank.filter(entry => entry[3] === true);
+  questions = shuffle(pool).slice(0, 10);
   index = 0;
   score = 0;
   results = [];
   render();
 }
-function render() {
+function render(fromNext = false) {
   trayHome.append(tray);
   if (index === questions.length) {
     root.innerHTML = `<div class="end"><h2>結果</h2><p>${questions.length}問中 <b>${score}問</b> 正解！</p><div class="result-list"></div><button id="again">もう一度あそぶ</button></div>`;
@@ -78,7 +162,7 @@ function render() {
     results.forEach((result, i) => {
       const card = document.createElement('section');
       card.className = 'result-card';
-      card.innerHTML = `<h3>${i + 1}問目　${result.name}</h3><p class="${result.skipped ? 'skipped' : result.hit ? 'good' : 'bad'}">${result.skipped ? 'スキップ' : result.hit ? 'せいかい！' : 'ざんねん！'}</p>`;
+      card.innerHTML = `<h3>${i + 1}問目　${result.name}</h3><p class="result-answer">${result.skipped ? '<span class="skipped">スキップ</span>' : result.hit ? '<span class="correct-mark" aria-label="正解">○</span>' : '<span class="incorrect-mark" aria-label="不正解">×</span>'} <span>${result.selected?.join('・') || '未解答'}</span></p>`;
       if (result.hit) {
         const details = document.createElement('details');
         details.className = 'result-episodes';
@@ -100,41 +184,35 @@ function render() {
     return;
   }
   locked = false;
-  selected = [];
+  selected = [null, null];
   const [name, answer] = questions[index];
-  root.innerHTML = `<div class="quizhead"><div class="qcount">QUESTION <b>${String(index + 1).padStart(2,'0')}</b> / 10</div><div class="score">${score}問正解</div></div>
-    <div class="progress"><i style="width:${index * 10}%"></i></div>
+  root.innerHTML = `<div class="quizhead"><div class="qcount">QUESTION <b>${String(index + 1).padStart(2,'0')}</b> / ${questions.length}</div><div class="score">${score}問正解</div></div>
+    <div class="progress"><i style="width:${index / questions.length * 100}%"></i></div>
     <div class="play"><div class="question-name">${name}</div><h2 class="question">このポケモンのタイプは？</h2>
     <div class="dropzone">${[0,1].map(i => `<button class="slot" data-slot="${i}"></button>`).join('')}</div>
     <div class="feedback" id="feedback" aria-live="polite"></div>
-    <button class="check" id="check" disabled>このタイプで回答</button>
-    <button class="next" id="next" hidden>${index === 9 ? '結果を見る' : 'つぎの問題へ'}</button>
+    <button class="check" id="check" disabled>このタイプで解答</button>
+    <button class="next" id="next" hidden>${index === questions.length - 1 ? '結果を見る' : 'つぎの問題へ'}</button>
     <section class="episode-box" id="episode-box" hidden></section>
     <button class="skip" id="skip">スキップ</button></div>`;
   placeTray();
   root.querySelectorAll('.slot').forEach((slot, i) => {
     slot.onclick = () => { if (selected[i]) toggle(selected[i]); };
-    slot.ondragover = event => { if (!locked) { event.preventDefault(); slot.classList.add('over'); } };
-    slot.ondragleave = () => slot.classList.remove('over');
-    slot.ondrop = event => {
-      event.preventDefault();
-      slot.classList.remove('over');
-      const type = event.dataTransfer.getData('text/plain');
-      if (!selected.includes(type)) toggle(type);
-    };
+    bindDrag(slot, () => selected[i] ? { source: 'slot', value: selected[i], valueIndex: i } : null, () => i);
   });
   root.querySelector('#check').onclick = () => {
-    if (locked || !selected.length) return;
+    if (locked || !selected.some(Boolean)) return;
     locked = true;
     root.querySelector('#skip').hidden = true;
-    const hit = selected.length === answer.length && answer.every(t => selected.includes(t));
+    const answerTypes = selected.filter(Boolean);
+    const hit = answerTypes.length === answer.length && answer.every(t => answerTypes.includes(t));
     if (hit) score++;
-    results.push({ name, answer: [...answer], selected: [...selected], hit });
+    results.push({ name, answer: [...answer], selected: selected.filter(Boolean), hit });
     const feedback = root.querySelector('#feedback');
     feedback.className = 'feedback ' + (hit ? 'good' : 'bad');
-    feedback.textContent = hit ? 'せいかい！' : 'ざんねん！';
+    feedback.textContent = hit ? 'せいかい！' : '不正解';
     root.querySelector('.score').textContent = `${score}問正解`;
-    root.querySelector('.progress i').style.width = `${(index + 1) * 10}%`;
+    root.querySelector('.progress i').style.width = `${(index + 1) / questions.length * 100}%`;
     root.querySelector('#next').hidden = false;
     if (hit) {
       const panel = root.querySelector('#episode-box');
@@ -143,13 +221,18 @@ function render() {
     }
     updateSelection();
   };
-  root.querySelector('#skip').onclick = () => {
-    if (locked) return;
+  const skipButton = root.querySelector('#skip');
+  if (fromNext) {
+    skipButton.disabled = true;
+    setTimeout(() => { skipButton.disabled = false; }, 800);
+  }
+  skipButton.onclick = () => {
+    if (locked || skipButton.disabled) return;
     results.push({ name, hit: false, skipped: true });
     index++;
     render();
   };
-  root.querySelector('#next').onclick = () => { index++; render(); };
+  root.querySelector('#next').onclick = () => { index++; render(true); };
   updateSelection();
 }
 function mountEpisodes(panel, name) {

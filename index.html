@@ -37,6 +37,9 @@
 .result-episodes summary{cursor:pointer;font-weight:700;margin-top:8px}
 .result-episodes .episode-box{margin-top:8px}
 .skip{display:block;margin:10px auto 0;border:1px solid #aaa69b;background:white;border-radius:5px;padding:6px 14px;font-size:13px}.skipped{color:#67665e}
+.correct-mark{color:#d32f2f;font-size:1.3em;font-weight:900;line-height:1}
+.incorrect-mark{color:#111;font-size:1.3em;font-weight:900;line-height:1}.result-answer{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.typepick,.slot[draggable="true"]{touch-action:none}.typepick.over{outline:2px solid #397b65;outline-offset:1px}
 </style>
 </head>
 <body>
@@ -46,8 +49,8 @@
 <div class="game">
 <section class="quiz" id="quiz" aria-label="クイズ"></section>
 <aside class="side">
-<div class="sidebox"><h2>あそびかた</h2><p>ポケモンに合うタイプを1〜2個選んで回答しよう。リージョンフォームやメガシンカなどの姿違いも出題されます。タイプの順不同。</p></div>
-<div class="sidebox"><h2>18種類のタイプ</h2><p>タイプをクリックするか、回答欄へドラッグしてください。</p><div class="typegrid" id="typegrid"></div></div>
+<div class="sidebox"><h2>あそびかた</h2><p>ポケモンに合うタイプを1〜2個選んで解答しよう。リージョンフォームやメガシンカなどの姿違いも出題されます。タイプの順不同。</p></div>
+<div class="sidebox"><h2>18種類のタイプ</h2><p>タイプをクリックするか、解答欄へドラッグしてください。</p><div class="typegrid" id="typegrid"></div></div>
 </aside>
 </div>
 <footer class="bottom">ポケモンタイプ当てクイズ</footer>
