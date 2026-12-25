@@ -1,45 +1,17 @@
 const types = ['ノーマル','ほのお','みず','でんき','くさ','こおり','かくとう','どく','じめん','ひこう','エスパー','むし','いわ','ゴースト','ドラゴン','あく','はがね','フェアリー'];
 const typeColors = ['#e1dfd4','#ffc3a3','#b8d5ff','#ffe276','#bce5a4','#bcebea','#ffb5a9','#e1bce9','#eed09b','#d4caff','#ffc0d6','#d4e497','#e3d29b','#c9b9e6','#c5baff','#d3bcb0','#d2d3e3','#f5c5e1'];
 
-// 見た目や名前から別のタイプを想像しやすい例を選んでいます。
-const bank = [
-  ['リザードン',['ほのお','ひこう'],'ドラゴンのような姿ですが、ひこうタイプです。'],
-  ['ギャラドス',['みず','ひこう'],'海にいる姿からみず単独と思われがちですが、ひこうも持ちます。'],
-  ['デンリュウ',['でんき'],'ドラゴンの印象がありますが、通常のすがたはでんき単独です。'],
-  ['メガデンリュウ',['でんき','ドラゴン'],'メガシンカするとドラゴンタイプが加わります。'],
-  ['メガギャラドス',['みず','あく'],'メガシンカするとひこうがあくに変わります。'],
-  ['メガリザードンX',['ほのお','ドラゴン'],'通常のすがたと違い、ひこうがドラゴンに変わります。'],
-  ['メガリザードンY',['ほのお','ひこう'],'メガリザードンXとはタイプが異なります。'],
-  ['ウソッキー',['いわ'],'木のような姿でも、くさではなくいわタイプです。'],
-  ['ルリリ',['ノーマル','フェアリー'],'マリルとは異なり、ノーマルとフェアリーです。'],
-  ['マリル',['みず','フェアリー'],'ルリリと違い、みずとフェアリーです。'],
-  ['スナバァ',['ゴースト','じめん'],'砂の姿からいわを連想しやすいですが、じめんです。'],
-  ['フライゴン',['じめん','ドラゴン'],'空を飛ぶ姿でも、ひこうタイプは持ちません。'],
-  ['ルギア',['エスパー','ひこう'],'海にすむ伝説のポケモンですが、みずタイプではありません。'],
-  ['チルタリス',['ドラゴン','ひこう'],'綿のような姿ですが、通常はドラゴンとひこうです。'],
-  ['メガチルタリス',['ドラゴン','フェアリー'],'メガシンカするとひこうがフェアリーに変わります。'],
-  ['ハガネール',['はがね','じめん'],'名前にあるはがねに加えて、じめんも持ちます。'],
-  ['ロトム',['でんき','ゴースト'],'家電に入っていない通常のすがたです。'],
-  ['ウォッシュロトム',['でんき','みず'],'家電の姿によってゴーストが別のタイプに変わります。'],
-  ['ロコン（アローラのすがた）',['こおり'],'通常のロコンはほのおですが、アローラではこおりです。'],
-  ['キュウコン（アローラのすがた）',['こおり','フェアリー'],'アローラのロコンから進化するとフェアリーも持ちます。'],
-  ['サンド（アローラのすがた）',['こおり','はがね'],'通常のサンドはじめんですが、こちらはこおりとはがねです。'],
-  ['ウパー（パルデアのすがた）',['どく','じめん'],'通常のウパーのみずとは異なり、どくを持ちます。'],
-  ['ゾロア（ヒスイのすがた）',['ノーマル','ゴースト'],'通常のゾロアはあくですが、ヒスイではノーマルとゴーストです。'],
-  ['ポニータ（ガラルのすがた）',['エスパー'],'通常のポニータはほのおですが、ガラルではエスパーです。'],
-  ['ニャース（ガラルのすがた）',['はがね'],'カントーのニャースはノーマルですが、ガラルでははがねです。'],
-  ['ヤドラン（ガラルのすがた）',['どく','エスパー'],'通常のヤドランのみずが、どくに変わっています。'],
-  ['ウインディ（ヒスイのすがた）',['ほのお','いわ'],'通常のウインディと違い、いわも持ちます。'],
-  ['ナッシー（アローラのすがた）',['くさ','ドラゴン'],'通常のナッシーのエスパーがドラゴンに変わります。'],
-  ['サニーゴ（ガラルのすがた）',['ゴースト'],'通常のみず・いわと違い、ゴースト単独です。'],
-  ['ミミッキュ',['ゴースト','フェアリー'],'ピカチュウに似ていますが、でんきタイプではありません。'],
-  ['オドリドリ（ぱちぱちスタイル）',['でんき','ひこう'],'スタイルごとにひこう以外のタイプが変わります。'],
-  ['オドリドリ（まいまいスタイル）',['ゴースト','ひこう'],'まいまいスタイルはゴーストを持ちます。']
-];
-
-let questions = [], index = 0, score = 0, locked = false, selected = [];
+let questions = [], index = 0, score = 0, locked = false, selected = [], results = [];
 const tray = document.querySelector('#typegrid');
 const root = document.querySelector('#quiz');
+const trayHome = tray.parentElement;
+const mobileLayout = window.matchMedia('(max-width:720px)');
+function placeTray() {
+  const play = root.querySelector('.play');
+  if (mobileLayout.matches && play) play.querySelector('.dropzone').before(tray);
+  else trayHome.append(tray);
+}
+mobileLayout.addEventListener('change', placeTray);
 const supabaseUrl = (window.SUPABASE_URL || '').replace(/\/$/, '');
 const supabaseKey = window.SUPABASE_ANON_KEY || '';
 function shuffle(items) {
@@ -86,22 +58,44 @@ types.forEach((type, index) => {
   tray.append(button);
 });
 function start() {
-  const unique = new Map();
-  for (const entry of [...bank, ...extraBank]) unique.set(entry[0], entry);
-  const pool = [...unique.values()];
+  const pool = extraBank;
   const chosen = [];
   for (const [category, count] of [['進化', 4], ['ウルトラビースト', 2], ['パラドックス', 2], ['注目', 2]]) {
-    const candidates = shuffle(pool.filter(entry => entry[3] === category && !chosen.includes(entry)));
+    const candidates = shuffle(pool.filter(entry => entry[2] === category && !chosen.includes(entry)));
     chosen.push(...candidates.slice(0, count));
   }
   questions = shuffle(chosen);
   index = 0;
   score = 0;
+  results = [];
   render();
 }
 function render() {
+  trayHome.append(tray);
   if (index === questions.length) {
-    root.innerHTML = `<div class="end"><h2>結果</h2><p>10問中 <b>${score}問</b> 正解！</p><button id="again">もう一度あそぶ</button></div>`;
+    root.innerHTML = `<div class="end"><h2>結果</h2><p>${questions.length}問中 <b>${score}問</b> 正解！</p><div class="result-list"></div><button id="again">もう一度あそぶ</button></div>`;
+    const list = root.querySelector('.result-list');
+    results.forEach((result, i) => {
+      const card = document.createElement('section');
+      card.className = 'result-card';
+      card.innerHTML = `<h3>${i + 1}問目　${result.name}</h3><p class="${result.skipped ? 'skipped' : result.hit ? 'good' : 'bad'}">${result.skipped ? 'スキップ' : result.hit ? 'せいかい！' : 'ざんねん！'}</p>`;
+      if (result.hit) {
+        const details = document.createElement('details');
+        details.className = 'result-episodes';
+        details.innerHTML = '<summary>エピソード投稿・閲覧</summary>';
+        const panel = document.createElement('section');
+        panel.className = 'episode-box';
+        details.append(panel);
+        card.append(details);
+        details.addEventListener('toggle', () => {
+          if (details.open && !panel.dataset.loaded) {
+            panel.dataset.loaded = 'true';
+            mountEpisodes(panel, result.name);
+          }
+        });
+      }
+      list.append(card);
+    });
     root.querySelector('#again').onclick = start;
     return;
   }
@@ -113,8 +107,11 @@ function render() {
     <div class="play"><div class="question-name">${name}</div><h2 class="question">このポケモンのタイプは？</h2>
     <div class="dropzone">${[0,1].map(i => `<button class="slot" data-slot="${i}"></button>`).join('')}</div>
     <div class="feedback" id="feedback" aria-live="polite"></div>
-    <section class="episode-box" id="episode-box" hidden><h3>${name}のエピソード</h3><p class="episode-note">投稿は公開され、ほかの人にも表示されます。個人情報は書かないでください。</p><form class="episode-form" id="episode-form"><textarea id="episode-text" maxlength="240" placeholder="思い出や小ネタを投稿" aria-label="${name}のエピソード" required></textarea><button type="submit">投稿</button></form><p class="episode-status" id="episode-status" aria-live="polite"></p><div class="episode-list" id="episode-list"></div></section>
-    <button class="check" id="check" disabled>このタイプで回答</button><button class="next" id="next" hidden>${index === 9 ? '結果を見る' : 'つぎの問題へ'}</button></div>`;
+    <button class="check" id="check" disabled>このタイプで回答</button>
+    <button class="next" id="next" hidden>${index === 9 ? '結果を見る' : 'つぎの問題へ'}</button>
+    <section class="episode-box" id="episode-box" hidden></section>
+    <button class="skip" id="skip">スキップ</button></div>`;
+  placeTray();
   root.querySelectorAll('.slot').forEach((slot, i) => {
     slot.onclick = () => { if (selected[i]) toggle(selected[i]); };
     slot.ondragover = event => { if (!locked) { event.preventDefault(); slot.classList.add('over'); } };
@@ -129,50 +126,66 @@ function render() {
   root.querySelector('#check').onclick = () => {
     if (locked || !selected.length) return;
     locked = true;
+    root.querySelector('#skip').hidden = true;
     const hit = selected.length === answer.length && answer.every(t => selected.includes(t));
     if (hit) score++;
+    results.push({ name, answer: [...answer], selected: [...selected], hit });
     const feedback = root.querySelector('#feedback');
     feedback.className = 'feedback ' + (hit ? 'good' : 'bad');
-    feedback.textContent = `${hit ? 'せいかい！' : 'ざんねん！正解は'} ${answer.join('・')}タイプ`;
+    feedback.textContent = hit ? 'せいかい！' : 'ざんねん！';
     root.querySelector('.score').textContent = `${score}問正解`;
     root.querySelector('.progress i').style.width = `${(index + 1) * 10}%`;
     root.querySelector('#next').hidden = false;
-    root.querySelector('#episode-box').hidden = false;
-    renderEpisodes(name);
+    if (hit) {
+      const panel = root.querySelector('#episode-box');
+      panel.hidden = false;
+      mountEpisodes(panel, name);
+    }
     updateSelection();
   };
-  root.querySelector('#episode-form').onsubmit = async event => {
-    event.preventDefault();
-    const text = root.querySelector('#episode-text').value.trim();
-    if (!text) return;
-    if (!supabaseUrl || !supabaseKey) {
-      root.querySelector('#episode-status').textContent = '共有投稿の接続設定がまだありません';
-      return;
-    }
-    try {
-      const response = await fetch(`${supabaseUrl}/rest/v1/pokemon_episodes`, {
-        method: 'POST',
-        headers: {
-          apikey: supabaseKey,
-          Authorization: `Bearer ${supabaseKey}`,
-          'Content-Type': 'application/json',
-          Prefer: 'return=minimal'
-        },
-        body: JSON.stringify({ pokemon: name, body: text })
-      });
-      if (!response.ok) throw new Error(`投稿できませんでした (${response.status})`);
-      root.querySelector('#episode-text').value = '';
-      root.querySelector('#episode-status').textContent = '投稿しました';
-      await renderEpisodes(name);
-    } catch (error) {
-      root.querySelector('#episode-status').textContent = '投稿できませんでした。接続設定を確認してください';
-    }
+  root.querySelector('#skip').onclick = () => {
+    if (locked) return;
+    results.push({ name, hit: false, skipped: true });
+    index++;
+    render();
   };
   root.querySelector('#next').onclick = () => { index++; render(); };
   updateSelection();
 }
-async function renderEpisodes(name) {
-  const list = root.querySelector('#episode-list');
+function mountEpisodes(panel, name) {
+  panel.innerHTML = `<h3>${name}のエピソード</h3><p class="episode-note">投稿は公開され、ほかの人にも表示されます。個人情報は書かないでください。</p><form class="episode-form"><input name="author" maxlength="24" placeholder="投稿者名（任意）" aria-label="投稿者名"><textarea name="body" maxlength="240" placeholder="思い出や小ネタを投稿" aria-label="${name}のエピソード" required></textarea><button type="submit">投稿</button></form><p class="episode-status" aria-live="polite"></p><div class="episode-list"></div>`;
+  const form = panel.querySelector('form');
+  const status = panel.querySelector('.episode-status');
+  form.onsubmit = async event => {
+    event.preventDefault();
+    const body = form.elements.body.value.trim();
+    const author = form.elements.author.value.trim() || '名無し';
+    if (!body) return;
+    if (!supabaseUrl || !supabaseKey) {
+      status.textContent = '共有投稿の接続設定がまだありません';
+      return;
+    }
+    const button = form.querySelector('button');
+    button.disabled = true;
+    try {
+      const response = await fetch(`${supabaseUrl}/rest/v1/pokemon_episodes`, {
+        method: 'POST',
+        headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+        body: JSON.stringify({ pokemon: name, body, author })
+      });
+      if (!response.ok) throw new Error('投稿できませんでした');
+      form.elements.body.value = '';
+      status.textContent = '投稿しました';
+      await renderEpisodes(name, panel.querySelector('.episode-list'));
+    } catch {
+      status.textContent = '投稿できませんでした。接続設定を確認してください';
+    } finally {
+      button.disabled = false;
+    }
+  };
+  renderEpisodes(name, panel.querySelector('.episode-list'));
+}
+async function renderEpisodes(name, list) {
   if (!list) return;
   list.replaceChildren();
   if (!supabaseUrl || !supabaseKey) {
@@ -184,7 +197,7 @@ async function renderEpisodes(name) {
   }
   try {
     const query = new URLSearchParams({
-      select: 'id,pokemon,body,created_at',
+      select: 'id,pokemon,body,author,created_at',
       pokemon: `eq.${name}`,
       order: 'created_at.desc',
       limit: '20'
@@ -203,9 +216,9 @@ async function renderEpisodes(name) {
       return;
     }
     for (const post of posts) {
-      const item = document.createElement('p');
+      const item = document.createElement('div');
       item.className = 'episode-item';
-      item.textContent = post.body;
+      item.textContent = `${post.body} by${post.author || '名無し'}`;
       list.append(item);
     }
   } catch {
