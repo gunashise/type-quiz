@@ -146,9 +146,15 @@ types.forEach((type, index) => {
   bindDrag(button, () => ({ source: 'tray', value: type }), () => 'tray');
   tray.append(button);
 });
+let preferredLimit = '10';
+try {
+  const saved = localStorage.getItem('quiz-question-limit');
+  if (['10','30','50','max'].includes(saved)) preferredLimit = saved;
+} catch {}
 function start() {
+  const limit = preferredLimit === 'max' ? 'max' : Number(preferredLimit);
   const pool = extraBank.filter(entry => entry[3] === true);
-  questions = shuffle(pool).slice(0, 10);
+  questions = shuffle(pool).slice(0, limit === "max" ? pool.length : limit);
   index = 0;
   score = 0;
   results = [];
@@ -174,7 +180,7 @@ function render(fromNext = false) {
         details.addEventListener('toggle', () => {
           if (details.open && !panel.dataset.loaded) {
             panel.dataset.loaded = 'true';
-            mountEpisodes(panel, result.name);
+            mountEpisodes(panel, result.name, result);
           }
         });
       }
@@ -207,7 +213,8 @@ function render(fromNext = false) {
     const answerTypes = selected.filter(Boolean);
     const hit = answerTypes.length === answer.length && answer.every(t => answerTypes.includes(t));
     if (hit) score++;
-    results.push({ name, answer: [...answer], selected: selected.filter(Boolean), hit });
+    const result = { name, selected: selected.filter(Boolean), hit, posted: false, posting: false, updates: new EventTarget() };
+    results.push(result);
     const feedback = root.querySelector('#feedback');
     feedback.className = 'feedback ' + (hit ? 'good' : 'bad');
     feedback.textContent = hit ? 'せいかい！' : '不正解';
@@ -217,7 +224,7 @@ function render(fromNext = false) {
     if (hit) {
       const panel = root.querySelector('#episode-box');
       panel.hidden = false;
-      mountEpisodes(panel, name);
+      mountEpisodes(panel, name, result);
     }
     updateSelection();
   };
@@ -235,12 +242,21 @@ function render(fromNext = false) {
   root.querySelector('#next').onclick = () => { index++; render(true); };
   updateSelection();
 }
-function mountEpisodes(panel, name) {
+function mountEpisodes(panel, name, result) {
   panel.innerHTML = `<h3>${name}のエピソード</h3><p class="episode-note">投稿は公開され、ほかの人にも表示されます。個人情報は書かないでください。</p><form class="episode-form"><input name="author" maxlength="24" placeholder="投稿者名（任意）" aria-label="投稿者名"><textarea name="body" maxlength="240" placeholder="思い出や小ネタを投稿" aria-label="${name}のエピソード" required></textarea><button type="submit">投稿</button></form><p class="episode-status" aria-live="polite"></p><div class="episode-list"></div>`;
   const form = panel.querySelector('form');
   const status = panel.querySelector('.episode-status');
+  function syncPostingState() {
+    form.hidden = result.posted || result.posting;
+    if (result.posted) status.textContent = 'この正解では投稿済みです';
+    else if (result.posting) status.textContent = '投稿処理中です';
+    else if (status.textContent === '投稿処理中です') status.textContent = '';
+  }
+  result.updates.addEventListener('change', syncPostingState);
+  syncPostingState();
   form.onsubmit = async event => {
     event.preventDefault();
+    if (!result.hit || result.posted || result.posting) return;
     const body = form.elements.body.value.trim();
     const author = form.elements.author.value.trim() || '名無し';
     if (!body) return;
@@ -250,6 +266,7 @@ function mountEpisodes(panel, name) {
     }
     const button = form.querySelector('button');
     button.disabled = true;
+    result.posting = true;
     try {
       const response = await fetch(`${supabaseUrl}/rest/v1/pokemon_episodes`, {
         method: 'POST',
@@ -257,12 +274,16 @@ function mountEpisodes(panel, name) {
         body: JSON.stringify({ pokemon: name, body, author })
       });
       if (!response.ok) throw new Error('投稿できませんでした');
+      result.posted = true;
+      form.hidden = true;
       form.elements.body.value = '';
       status.textContent = '投稿しました';
       await renderEpisodes(name, panel.querySelector('.episode-list'));
     } catch {
       status.textContent = '投稿できませんでした。接続設定を確認してください';
     } finally {
+      result.posting = false;
+      result.updates.dispatchEvent(new Event('change'));
       button.disabled = false;
     }
   };
@@ -311,6 +332,21 @@ async function renderEpisodes(name, list) {
     list.append(empty);
   }
 }
+const settingsDialog = document.querySelector('#settings-dialog');
+const limitSelect = document.querySelector('#question-limit');
+document.querySelector('#settings-open').onclick = () => {
+  limitSelect.value = preferredLimit;
+  const total = extraBank.filter(entry => entry[3] === true).length;
+  for (const option of limitSelect.options) {
+    option.disabled = option.value !== 'max' && Number(option.value) > total;
+  }
+  settingsDialog.showModal();
+};
+document.querySelector('#settings-cancel').onclick = () => settingsDialog.close();
+document.querySelector('#settings-form').onsubmit = event => {
+  event.preventDefault();
+  preferredLimit = limitSelect.value;
+  try { localStorage.setItem('quiz-question-limit', preferredLimit); } catch {}
+  settingsDialog.close();
+};
 start();
-
-

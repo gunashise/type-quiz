@@ -40,11 +40,26 @@
 .correct-mark{color:#d32f2f;font-size:1.3em;font-weight:900;line-height:1}
 .incorrect-mark{color:#111;font-size:1.3em;font-weight:900;line-height:1}.result-answer{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .typepick,.slot[draggable="true"]{touch-action:none}.typepick.over{outline:2px solid #397b65;outline-offset:1px}
+ .setup{text-align:center;padding:30px 16px}
+.count-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:360px;margin:16px auto}
+.count-options button{border:1px solid #202327;background:#202327;color:white;border-radius:6px;padding:12px;font-weight:700}
+.count-options button:disabled{opacity:.45;cursor:default}
+@media(max-width:720px){
+  .play .typegrid{grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+  .play .typepick{min-height:44px;padding:7px 2px;font-size:clamp(12px,3.5vw,16px)}
+}
+.settings-button,.settings-actions button{border:1px solid #726b60;background:white;border-radius:6px;padding:7px 12px;font-weight:700}
+#settings-dialog{border:1px solid #726b60;border-radius:10px;width:min(90%,380px);padding:20px;color:inherit}
+#settings-dialog::backdrop{background:#0006}
+#settings-dialog h2{margin:0 0 12px}
+#settings-dialog select{display:block;width:100%;font:inherit;padding:9px;margin-top:5px}
+#settings-dialog p{font-size:13px;color:#555}
+.settings-actions{display:flex;justify-content:flex-end;gap:8px}
 </style>
 </head>
 <body>
 <main class="shell">
-<header class="top"><div class="brand">タイプたんてい団</div><div class="topnote">POKÉMON TYPE QUIZ</div></header>
+<header class="top"><div class="brand">タイプたんてい団</div><button class="settings-button" id="settings-open" aria-haspopup="dialog">⚙ 設定</button></header>
 <section class="hero"><h1>このポケモンのタイプ、<span>わかるかな？</span></h1><p>ポケモンのタイプ当てに挑戦！</p></section>
 <div class="game">
 <section class="quiz" id="quiz" aria-label="クイズ"></section>
@@ -56,6 +71,15 @@
 <footer class="bottom">ポケモンタイプ当てクイズ</footer>
 <p class="fan-note">このサイトは個人が制作した非公式のファンサイトです。株式会社ポケモン、任天堂、ゲームフリーク、クリーチャーズとは関係ありません。</p>
 </main>
+<dialog id="settings-dialog">
+<form id="settings-form">
+<h2>クイズ設定</h2>
+<label for="question-limit">出題数</label>
+<select id="question-limit"><option value="10">10問</option><option value="30">30問</option><option value="50">50問</option><option value="max">最大数</option></select>
+<p>変更は次のクイズ開始時に反映されます。</p>
+<div class="settings-actions"><button type="button" id="settings-cancel">閉じる</button><button type="submit">設定を保存</button></div>
+</form>
+</dialog>
 <script src="supabase-config.js"></script>
 <script src="extra.js"></script>
 <script src="quiz.js"></script>
