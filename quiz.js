@@ -213,6 +213,7 @@ function render(fromNext = false) {
     const answerTypes = selected.filter(Boolean);
     const hit = answerTypes.length === answer.length && answer.every(t => answerTypes.includes(t));
     if (hit) score++;
+    void recordAnswer(name, answerTypes, hit);
     const result = { name, selected: selected.filter(Boolean), hit, posted: false, posting: false, updates: new EventTarget() };
     results.push(result);
     const feedback = root.querySelector('#feedback');
@@ -242,8 +243,22 @@ function render(fromNext = false) {
   root.querySelector('#next').onclick = () => { index++; render(true); };
   updateSelection();
 }
+// 解答時に集計用の記録を送信します。スキップは集計に含めません。
+async function recordAnswer(name, answerTypes, hit) {
+  if (!supabaseUrl || !supabaseKey) return;
+  try {
+    const response = await fetch(`${supabaseUrl}/rest/v1/pokemon_quiz_answers`, {
+      method: 'POST',
+      headers: { apikey: supabaseKey, Authorization: `Bearer ${supabaseKey}`, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
+      body: JSON.stringify({ pokemon: name, selected_types: [...answerTypes].sort(), is_correct: hit })
+    });
+    if (!response.ok) console.warn('解答記録を保存できませんでした');
+  } catch {
+    console.warn('解答記録を保存できませんでした');
+  }
+}
 function mountEpisodes(panel, name, result) {
-  panel.innerHTML = `<h3>${name}のエピソード</h3><p class="episode-note">投稿は公開され、ほかの人にも表示されます。個人情報は書かないでください。</p><form class="episode-form"><input name="author" maxlength="24" placeholder="投稿者名（任意）" aria-label="投稿者名"><textarea name="body" maxlength="240" placeholder="思い出や小ネタを投稿" aria-label="${name}のエピソード" required></textarea><button type="submit">投稿</button></form><p class="episode-status" aria-live="polite"></p><div class="episode-list"></div>`;
+  panel.innerHTML = `<h3>${name}のエピソード</h3><p class="episode-note">投稿は公開され、ほかの人にも表示されます。個人情報は書かないでください。</p><form class="episode-form"><input name="author" maxlength="24" placeholder="投稿者名（任意）" aria-label="投稿者名"><textarea name="body" maxlength="240" placeholder="タイプに関する思い出や小ネタを投稿" aria-label="${name}のエピソード" required></textarea><button type="submit">投稿</button></form><p class="episode-status" aria-live="polite"></p><div class="episode-list"></div>`;
   const form = panel.querySelector('form');
   const status = panel.querySelector('.episode-status');
   function syncPostingState() {
@@ -322,7 +337,13 @@ async function renderEpisodes(name, list) {
     for (const post of posts) {
       const item = document.createElement('div');
       item.className = 'episode-item';
-      item.textContent = `${post.body} by${post.author || '名無し'}`;
+      const body = document.createElement('p');
+      body.className = 'episode-body';
+      body.textContent = post.body;
+      const author = document.createElement('span');
+      author.className = 'episode-author';
+      author.textContent = `by ${post.author || '名無し'}`;
+      item.append(body, author);
       list.append(item);
     }
   } catch {
